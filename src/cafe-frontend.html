@@ -119,13 +119,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
  <div class="l-form">
   <form id="lf">
    <h2>Sign in</h2>
-   <label>Username<input id="u" autocomplete="username" required value="maya.r"></label>
-   <label>Password<input id="p" type="password" autocomplete="current-password" required value="demo-password"></label>
-   <label>Preview as (mockup only)
-    <select id="rolepick"><option>admin</option><option>manager</option><option>employee</option></select>
-   </label>
+  <label>Username<input id="u" autocomplete="username" required></label>
+  <label>Password<input id="p" type="password" autocomplete="current-password" required></label>
    <button class="btn" type="submit">Sign in</button>
-   <p class="hint">Sends <code>POST /auth/login</code> and stores the bearer token, then loads <code>GET /auth/me</code>.</p>
+  <p class="hint">Sign in with your cafe account.</p>
   </form>
  </div>
 </section>
@@ -407,11 +404,37 @@ document.addEventListener('click',function(ev){var p=$('notif');if(p.classList.c
 
 $('lf').onsubmit=function(ev){
  ev.preventDefault();
- var r=$('rolepick').value;
- me={name:{admin:'Maya Reyes',manager:'Jordan Pike',employee:'Aiko Tanaka'}[r],role:r};
- $('login').classList.add('hide');$('app').classList.remove('hide');
- q='';flt='all';route();
- if(me.role=='manager'&&FLAGS.length)setTimeout(function(){toast(FLAGS.length+(FLAGS.length==1?' item is':' items are')+' out of stock. Check the bell.')},300);
+ (async function(){
+  try{
+   var form=new URLSearchParams({username:$('u').value,password:$('p').value});
+   var loginResponse=await fetch('/auth/login',{
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:form
+   });
+   if(!loginResponse.ok){
+    var loginError=await loginResponse.json();
+    throw new Error(loginError.detail||'Sign-in failed');
+   }
+   var loginData=await loginResponse.json();
+   sessionStorage.setItem('token',loginData.access_token);
+   var meResponse=await fetch('/auth/me',{
+    headers:{Authorization:'Bearer '+loginData.access_token}
+   });
+   if(!meResponse.ok){
+    sessionStorage.removeItem('token');
+    var meError=await meResponse.json();
+    throw new Error(meError.detail||'Could not load your account');
+   }
+   var employee=await meResponse.json();
+   me={name:employee.first_name+' '+employee.last_name,role:employee.role};
+   $('login').classList.add('hide');$('app').classList.remove('hide');
+   q='';flt='all';route();
+   if(me.role=='manager'&&FLAGS.length)setTimeout(function(){toast(FLAGS.length+(FLAGS.length==1?' item is':' items are')+' out of stock. Check the bell.')},300);
+  }catch(error){
+   toast(error.message||'Sign-in failed');
+  }
+ })();
 };
 window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();route()});
 </script>

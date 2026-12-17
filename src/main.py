@@ -5,8 +5,10 @@ Initializes the API, seeds required database values, and registers all routers.
 """
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 from constants.drink_types import DrinkType
 from constants.employee_roles import EmployeeRole
@@ -71,9 +73,9 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/")
 def root():
     """
-    Root endpoint.
+    Serve the cafe frontend.
     """
-    return {"message": "API is running"}
+    return FileResponse(Path(__file__).with_name("cafe-frontend.html"))
 
 
 app.include_router(health_router)
