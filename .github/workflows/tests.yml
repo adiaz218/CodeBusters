@@ -25,7 +25,7 @@ jobs:
           --health-retries 5
 
     env:
-      DATABASE_URL: postgresql://neondb_owner:${{ secrets.POSTGRES_PASSWORD }}@ep-lingering-river-axz68uzz-pooler.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
+      DATABASE_URL: postgresql://neondb_owner:${{ secrets.POSTGRES_PASSWORD }}@ep-muddy-paper-bdvceg6b-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
       JWT_SECRET_KEY: "test-secret"
     steps:
       - name: Check out code
