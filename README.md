@@ -1,3 +1,3 @@
 # CodeBusters
 
-uvicorn main:app --app-dir src --reload
+uvicorn main:app --app-dir src --reload --reload-dir src
