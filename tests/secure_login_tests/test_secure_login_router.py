@@ -99,7 +99,14 @@ def test_login_requires_form_fields(client):
 
 
 def test_me_returns_current_employee(client, monkeypatch):
-    employee = {"id": 7, "email": "jane@example.com"}
+    employee = SimpleNamespace(
+        id=7,
+        active=True,
+        first_name="Jane",
+        last_name="Doe",
+        email="jane@example.com",
+        role=SimpleNamespace(role="admin"),
+    )
 
     monkeypatch.setattr(
         secure_login_router.auth_repo,
@@ -109,7 +116,14 @@ def test_me_returns_current_employee(client, monkeypatch):
 
     response = client.get("/auth/me", headers={"Authorization": "Bearer token"})
     assert response.status_code == 200
-    assert response.json() == employee
+    assert response.json() == {
+        "id": 7,
+        "active": True,
+        "first_name": "Jane",
+        "last_name": "Doe",
+        "email": "jane@example.com",
+        "role": "admin",
+    }
 
 
 def test_me_rejects_invalid_token(client, monkeypatch):

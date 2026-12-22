@@ -8,6 +8,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from database import get_db
+from employee.employee_reponse import EmployeeResponse
 from repositories.secure_login_repository import SecureLoginRepository
 from secure_login.secure_login_model import EmployeeAuthCreate
 
@@ -86,7 +87,7 @@ def login(
     return {"access_token": token, "token_type": "bearer"}
 
 
-@router.get("/me")
+@router.get("/me", response_model=EmployeeResponse)
 def get_current_employee(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db),

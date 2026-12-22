@@ -146,9 +146,9 @@ var pill=function(a){return '<span class="pill '+(a?'on':'offp')+'">'+(a?'Active
 var vendorOpts=function(){return D.vendors.map(function(v){return [v.id,v.name]})};
 var UNITS=['g','kg','oz','lb','fl_oz','ml','l','gal','pump','scoop','shot','dash'];
 var today=function(){return new Date().toISOString().slice(0,10)};
-// Admins only see Dashboard and Employees. Managers can manage the menu tabs.
-function tabOk(k){return me.role!='admin'||k=='employees'}
-function canEditTab(k){return me.role=='manager'||(me.role=='admin'&&k=='employees')}
+// Managers and admins can manage records; other roles have read-only access.
+function tabOk(_k){return true}
+function canEditTab(k){return me.role=='manager'||me.role=='admin'}
 function fieldsFor(_k,e){return e.fields}
 function adminDash(){
  var S=D.employees,on=S.filter(function(x){return x.active}),n=function(r){return on.filter(function(x){return x.role==r}).length};
