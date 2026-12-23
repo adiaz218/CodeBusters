@@ -36,6 +36,7 @@ def employee_auth():
         employee=SimpleNamespace(
             id=7,
             role=SimpleNamespace(role="manager"),
+            active=False,
         )
     )
 

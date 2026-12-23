@@ -1,3 +1,6 @@
+"""Exceptions for employee-related operations."""
+
+
 class EmployeeNotFoundError(Exception):
     """Raised when an employee cannot be found."""
 

@@ -90,7 +90,6 @@ def login(
     # return {"access_token": token, "token_type": "bearer"}
 
     response = {"access_token": token, "token_type": "bearer"}
-    
     # Managers are told about out-of-stock items as soon as they log in.
     if employee.role.role == EmployeeRole.MANAGER.value and employee.active:
         response["notifications"] = [
