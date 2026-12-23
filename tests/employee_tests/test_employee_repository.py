@@ -7,6 +7,7 @@ from employee.employee_model import Employee
 from employee.employee_schema import EmployeeSchema, Base
 from employee.employee_role_schema import EmployeeRoleSchema
 from repositories.employee_repository import EmployeeRepository
+from exceptions.employee_exceptions import EmployeeNotFoundError
 from secure_login.secure_login_schema import EmployeeAuth
 from pydantic import ValidationError
 from datetime import date, timedelta
@@ -233,4 +234,64 @@ def test_get_all_employees_returns_multiple_employees():
     assert result[0].first_name == "John"
     assert result[1].first_name == "Jane"
  
+    db.close()
+
+
+def test_update_employee_replaces_employee_information():
+    db, repo, role = run_db()
+
+    created = repo.create_new_employee(
+        Employee(
+            active=True,
+            first_name="John",
+            last_name="Doe",
+            email="john@doe.com",
+            role=EmployeeRole.MANAGER,
+            hourly_rate="10.50",
+            hire_date="01/01/2023",
+        )
+    )
+
+    updated = repo.update_employee(
+        created.id,
+        Employee(
+            active=False,
+            first_name="  Jane  ",
+            last_name="Smith",
+            email="jane@doe.com",
+            role=EmployeeRole.MANAGER,
+            hourly_rate="15.75",
+            hire_date="02/01/2023",
+            term_date="03/01/2023",
+        ),
+    )
+
+    assert updated.active is False
+    assert updated.first_name == "Jane"
+    assert updated.last_name == "Smith"
+    assert updated.email == "jane@doe.com"
+    assert updated.hourly_rate == 15.75
+    assert updated.hire_date == date(2023, 2, 1)
+    assert updated.term_date == date(2023, 3, 1)
+
+    db.close()
+
+
+def test_update_employee_not_found():
+    db, repo, _role = run_db()
+
+    with pytest.raises(EmployeeNotFoundError):
+        repo.update_employee(
+            999,
+            Employee(
+                active=True,
+                first_name="John",
+                last_name="Doe",
+                email="john@doe.com",
+                role=EmployeeRole.MANAGER,
+                hourly_rate="10.50",
+                hire_date="01/01/2023",
+            ),
+        )
+
     db.close()

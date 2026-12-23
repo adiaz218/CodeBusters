@@ -363,5 +363,84 @@ $('lf').onsubmit=function(ev){
 };
 window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();route()});
 </script>
+<script>
+// Out-of-stock alerts. Paste after the page's main <script>, just before </body>.
+(function(){
+ var TYPES={'baked-goods':'baked_good',ingredients:'ingredient'};
+ var alerts=[],session=null;
+ var baseRoute=route,baseNav=drawNav,baseDrawer=openDrawer;
+
+ // /auth/me does not return the role, so read it from the login token.
+ function tokenRole(){
+  try{
+   var part=sessionStorage.getItem('token').split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+   return JSON.parse(atob(part)).role;
+  }catch(error){return ''}
+ }
+ function isManager(){return me&&me.role=='manager'}
+ function show(open){
+  $('notif').classList.toggle('hide',!open);
+  if($('bell'))$('bell').setAttribute('aria-expanded',open);
+ }
+ function when(t){
+  return new Date(/(Z|[+-]\d\d:\d\d)$/.test(t)?t:t+'Z').toLocaleString([], {dateStyle:'short',timeStyle:'short'});
+ }
+ function paint(){
+  if($('bell'))$('bell').innerHTML='Alerts'+(alerts.length?'<span class="nb">'+alerts.length+'</span>':'');
+  $('notif').innerHTML='<h3>Out of stock</h3>'+(alerts.length?alerts.map(function(a){
+   return '<div class="nrow"><b>'+esc(a.item_name)+'</b><br><span class="hint">'+(a.item_type=='ingredient'?'Ingredient':'Baked good')+
+    ', reported by '+esc(a.reported_by_name)+', '+when(a.reported_at)+'</span><br><button class="btn" data-alert="'+a.id+'">Mark restocked</button></div>';
+  }).join(''):'<p class="hint">No open alerts.</p>');
+  $('notif').querySelectorAll('[data-alert]').forEach(function(button){
+   button.onclick=function(){
+    apiRequest('/stock-alerts/'+button.dataset.alert+'/resolve',{method:'POST'})
+     .then(function(){toast('Marked restocked');return refresh()})
+     .catch(function(error){toast(error.message)});
+   };
+  });
+ }
+ function refresh(openIfAny){
+  return apiRequest('/stock-alerts/').then(function(data){
+   if(!isManager())return;
+   alerts=data;paint();
+   if(openIfAny&&alerts.length)show(true);
+  }).catch(function(error){toast(error.message)});
+ }
+
+ drawNav=function(k){
+  baseNav(k);
+  var signOut=$('out'),baseSignOut=signOut.onclick;
+  signOut.onclick=function(){baseSignOut();session=null;alerts=[];show(false)};
+  if(!isManager())return;
+  $('nav').querySelector('.logo').insertAdjacentHTML('beforeend','<button class="bell" id="bell" type="button" aria-expanded="'+!$('notif').classList.contains('hide')+'"></button>');
+  $('bell').onclick=function(){show($('notif').classList.contains('hide'))};
+  paint();
+ };
+
+ route=function(){
+  if(me&&!me.role)me.role=tokenRole();
+  baseRoute();
+  if(!isManager())return;
+  var token=sessionStorage.getItem('token'),justSignedIn=token!==session;
+  session=token;
+  refresh(justSignedIn);
+ };
+
+ openDrawer=function(k,id){
+  baseDrawer(k,id);
+  if(!me||me.role!='employee'||!TYPES[k]||!id)return;
+  var item=D[E[k].key].find(function(r){return r.id==id});
+  if(!item||!item.active)return;
+  var button=document.createElement('button');
+  button.type='button';button.className='btn danger';button.textContent='Mark out of stock';
+  button.onclick=function(){
+   apiRequest('/stock-alerts/',{method:'POST',body:JSON.stringify({item_type:TYPES[k],item_id:id})})
+    .then(function(){closeDrawer();toast('Marked out of stock')})
+    .catch(function(error){toast(error.message)});
+  };
+  $('drawer').querySelector('.acts').prepend(button);
+ };
+})();
+</script>
 </body>
 </html>

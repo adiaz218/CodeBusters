@@ -7,10 +7,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
+from constants.employee_roles import EmployeeRole
 from database import get_db
 from employee.employee_reponse import EmployeeResponse
 from repositories.secure_login_repository import SecureLoginRepository
+from repositories.stock_alert_repository import StockAlertRepository
 from secure_login.secure_login_model import EmployeeAuthCreate
+from stock_alert.stock_alert_model import StockAlertResponse
 
 from exceptions.secure_login_exceptions import (
     UsernameNotFoundError,
@@ -84,7 +87,18 @@ def login(
         {"employee_id": employee.id, "role": employee.role.role}
     )
 
-    return {"access_token": token, "token_type": "bearer"}
+    # return {"access_token": token, "token_type": "bearer"}
+
+    response = {"access_token": token, "token_type": "bearer"}
+    
+    # Managers are told about out-of-stock items as soon as they log in.
+    if employee.role.role == EmployeeRole.MANAGER.value and employee.active:
+        response["notifications"] = [
+            StockAlertResponse.model_validate(alert)
+            for alert in StockAlertRepository(db).list_open()
+        ]
+
+    return response
 
 
 @router.get("/me", response_model=EmployeeResponse)

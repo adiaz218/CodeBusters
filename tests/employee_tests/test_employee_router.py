@@ -1,4 +1,5 @@
 import pytest
+from types import SimpleNamespace
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -237,3 +238,101 @@ def test_get_all_employees_response_contains_expected_fields(client):
     assert "last_name" in employee
     assert "email" in employee
     assert "role" in employee
+
+
+@pytest.mark.parametrize("role", ["admin", "manager"])
+def test_put_employee_allowed_for_admin_or_manager(client, monkeypatch, role):
+    monkeypatch.setattr(
+        "routers.auth_dependencies.get_current_employee",
+        lambda *_args: SimpleNamespace(
+            active=True,
+            role=SimpleNamespace(role=role),
+        ),
+    )
+
+    payload = {
+        "active": True,
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": "john@doe.com",
+        "role": "manager",
+        "hourly_rate": "10.50",
+        "hire_date": "01/01/2023",
+        "term_date": None,
+    }
+    created = client.post("/employees", json=payload)
+
+    updated_payload = {
+        **payload,
+        "first_name": "Jane",
+        "email": "jane@doe.com",
+    }
+    response = client.put(
+        f"/employees/{created.json()['id']}",
+        json=updated_payload,
+        headers={"Authorization": "Bearer token"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["first_name"] == "Jane"
+    assert response.json()["email"] == "jane@doe.com"
+
+
+def test_put_employee_forbidden_for_employee(client, monkeypatch):
+    monkeypatch.setattr(
+        "routers.auth_dependencies.get_current_employee",
+        lambda *_args: SimpleNamespace(
+            active=True,
+            role=SimpleNamespace(role="employee"),
+        ),
+    )
+
+    payload = {
+        "active": True,
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": "john@doe.com",
+        "role": "manager",
+        "hourly_rate": "10.50",
+        "hire_date": "01/01/2023",
+        "term_date": None,
+    }
+    created = client.post("/employees", json=payload)
+
+    response = client.put(
+        f"/employees/{created.json()['id']}",
+        json=payload,
+        headers={"Authorization": "Bearer token"},
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Only an active admin or manager can do this."
+
+
+def test_put_employee_not_found(client, monkeypatch):
+    monkeypatch.setattr(
+        "routers.auth_dependencies.get_current_employee",
+        lambda *_args: SimpleNamespace(
+            active=True,
+            role=SimpleNamespace(role="manager"),
+        ),
+    )
+
+    payload = {
+        "active": True,
+        "first_name": "John",
+        "last_name": "Doe",
+        "email": "john@doe.com",
+        "role": "manager",
+        "hourly_rate": "10.50",
+        "hire_date": "01/01/2023",
+        "term_date": None,
+    }
+    response = client.put(
+        "/employees/999",
+        json=payload,
+        headers={"Authorization": "Bearer token"},
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Employee with id 999 not found."

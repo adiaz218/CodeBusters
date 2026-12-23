@@ -8,9 +8,12 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from database import get_db
+from constants.employee_roles import EmployeeRole
 from employee.employee_model import Employee
 from employee.employee_reponse import EmployeeResponse
+from exceptions.employee_exceptions import EmployeeNotFoundError
 from repositories.employee_repository import EmployeeRepository
+from routers.auth_dependencies import require_roles
 
 router = APIRouter()
 
@@ -87,3 +90,39 @@ async def get_all_employees(db: Session = Depends(get_db)):
 
     repo = EmployeeRepository(db)
     return repo.get_all_employees()
+
+
+@router.put(
+    "/employees/{employee_id}",
+    response_model=EmployeeResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def update_employee(
+    employee_id: int,
+    employee_data: Employee,
+    db: Session = Depends(get_db),
+    _current_employee=Depends(
+        require_roles(EmployeeRole.ADMIN, EmployeeRole.MANAGER)
+    ),
+):
+    """Update an employee's information as an active admin or manager."""
+    repo = EmployeeRepository(db)
+
+    try:
+        return repo.update_employee(employee_id, employee_data)
+    except EmployeeNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Employee with this email already exists.",
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
