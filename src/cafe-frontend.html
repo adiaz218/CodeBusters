@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cafe Digital Management System</title>
+<title>Codebuster's Cafe Management System</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -36,7 +36,7 @@ input,select,textarea{background:var(--panel);border:1px solid var(--line);borde
 /* shell */
 #app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
 nav{background:var(--brand);color:var(--brandink);padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
-nav .logo{font-family:var(--hd);font-size:19px;font-weight:700;padding:4px 10px 18px}
+nav .logo{font-family:var(--hd);font-size:19px;font-weight:700;padding:4px 10px 18px;display:flex-wrap:wrap;alin-items:center;gap:10px;flex-shrink:0}
 nav a{color:inherit;text-decoration:none;padding:8px 10px;border-radius:6px;opacity:.82;display:block}
 nav a:hover{background:rgba(255,255,255,.08);opacity:1}
 nav a[aria-current=page]{background:var(--accent);color:var(--accentink);opacity:1;font-weight:600}
@@ -67,7 +67,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .notice{border:1px solid var(--bad);border-radius:8px;padding:12px;margin-top:16px}
 .notice p{margin:4px 0 10px}
 .nb{background:var(--accent);color:var(--accentink);border-radius:999px;font-size:11px;font-weight:600;padding:0 7px;margin-left:6px}
-.bell{margin-left:8px;background:none;border:1px solid rgba(255,255,255,.3);color:inherit;border-radius:6px;padding:4px 8px;cursor:pointer;vertical-align:middle;display:inline-flex;align-items:center}
+.bell{background:none;border:1px solid rgba(255,255,255,.3);color:inherit;border-radius:6px;padding:4px 8px;cursor:pointer;vertical-align:middle;display:inline-flex;align-items:center}
 #notif{position:fixed;top:calc(56px + env(safe-area-inset-top,0px));left:236px;width:min(400px,calc(100% - 32px));max-height:70vh;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;z-index:35;box-shadow:0 12px 32px rgba(0,0,0,.25)}
 #notif h3{font-size:17px;margin-bottom:8px}
 .nrow{padding:10px 0;border-bottom:1px solid var(--line)}
@@ -190,7 +190,7 @@ var $=function(id){return document.getElementById(id)};
 function toast(t){var el=$('toast');el.textContent=t;el.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.add('hide')},2200)}
 
 function drawNav(route){
- $('nav').innerHTML='<div class="logo">Cafe Digital</div><a href="#dashboard"'+(route=='dashboard'?' aria-current="page"':'')+'>Dashboard</a>'+
+ $('nav').innerHTML='<div class="logo">Codebuster&#39;s Cafe</div><a href="#dashboard"'+(route=='dashboard'?' aria-current="page"':'')+'>Dashboard</a>'+
  ORDER.filter(tabOk).map(function(k){return '<a href="#'+k+'"'+(route==k?' aria-current="page"':'')+'>'+E[k].label+'</a>'}).join('')+
  '<div class="sp"></div><div class="me">'+esc(me.name)+'<br><span style="opacity:.7">'+me.role+'</span><br><button id="th">Theme</button><button id="out">Sign out</button></div>';
  $('th').onclick=function(){var r=document.documentElement;var dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'};
