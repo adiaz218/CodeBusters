@@ -7,4 +7,5 @@ from drink_recipe.drink_type_schema import DrinkTypeSchema
 from employee.employee_schema import EmployeeSchema
 from employee.employee_role_schema import EmployeeRoleSchema
 from secure_login.secure_login_schema import EmployeeAuth
-from stock_alert.stock_alert_schema import StockAlertSchema
+from stock_alert.stock_alert_schema import StockAlertSchema, StockOrderSchema
+from activity_log.activity_log_schema import ActivityLogSchema

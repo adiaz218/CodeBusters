@@ -68,6 +68,20 @@ class StockAlertSchema(Base):
     ingredient = relationship("IngredientSchema")
     baked_good = relationship("BakedGoodSchema")
     reported_by = relationship("EmployeeSchema", foreign_keys=[reported_by_id])
+    order = relationship("StockOrderSchema", uselist=False)
+
+    @property
+    def ordered_at(self):
+        """When the item was put on order."""
+        return self.order.ordered_at if self.order else None
+
+    @property
+    def ordered_by_name(self) -> str | None:
+        """Who put the item on order."""
+        if not self.order:
+            return None
+        person = self.order.ordered_by
+        return f"{person.first_name} {person.last_name}"
 
     @property
     def item_type(self) -> str:
@@ -90,3 +104,21 @@ class StockAlertSchema(Base):
     def reported_by_name(self) -> str:
         """Full name of the employee who reported it."""
         return f"{self.reported_by.first_name} {self.reported_by.last_name}"
+
+
+class StockOrderSchema(Base):
+    """Records that an out-of-stock item has been put on order."""
+
+    __tablename__ = "stock_order"
+
+    id = Column(Integer, primary_key=True)
+    alert_id = Column(
+        Integer, ForeignKey("stock_alert.id"), nullable=False, unique=True
+    )
+    ordered_by_id = Column(Integer, ForeignKey("employee.id"), nullable=False)
+    ordered_at = Column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    ordered_by = relationship("EmployeeSchema")

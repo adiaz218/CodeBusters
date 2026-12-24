@@ -10,12 +10,14 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
+from activity_log.tracking import ActorMiddleware
 from constants.drink_types import DrinkType
 from constants.employee_roles import EmployeeRole
 from database import SessionLocal, create_db
 from drink_recipe.drink_type_schema import DrinkTypeSchema
 from employee.employee_role_schema import EmployeeRoleSchema
 from health.health_router import router as health_router
+from routers.activity_log_router import router as activity_log_router
 from routers.baked_good_router import router as baked_good_router
 from routers.customer_router import router as customer_router
 from routers.drink_recipe_router import router as drink_recipe_router
@@ -69,6 +71,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.add_middleware(ActorMiddleware)
 
 
 @app.get("/")
@@ -89,3 +92,4 @@ app.include_router(employee_router)
 app.include_router(promotion_router)
 app.include_router(secure_login_router)
 app.include_router(stock_alert_router)
+app.include_router(activity_log_router)

@@ -8,9 +8,9 @@ from database import get_db
 from routers.secure_login_router import get_current_employee, oauth2_scheme
 
 
-def require_role(role: EmployeeRole):
+def require_role(*roles: EmployeeRole):
     """
-    Build a dependency that only admits active employees with `role`.
+    Build a dependency that only admits active employees with one of `roles`.
 
     The role is read from the database rather than the token, so a role
     change or deactivation takes effect immediately.
@@ -21,10 +21,10 @@ def require_role(role: EmployeeRole):
         db: Session = Depends(get_db),
     ):
         employee = get_current_employee(token, db)
-        if not employee.active or employee.role.role != role.value:
+        if not employee.active or employee.role.role not in [r.value for r in roles]:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Only an active {role.value} can do this.",
+                detail="Your role is not allowed to do this.",
             )
         return employee
 

@@ -22,3 +22,10 @@ class StockAlertNotFoundError(Exception):
 
     def __init__(self, alert_id: int):
         super().__init__(f"No open stock alert with ID {alert_id}.")
+
+
+class AlreadyOnOrderError(Exception):
+    """The alert's item was already put on order."""
+
+    def __init__(self, alert_id: int):
+        super().__init__(f"Stock alert {alert_id} is already on order.")

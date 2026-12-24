@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from constants.employee_roles import EmployeeRole
 from database import get_db
 from exceptions.stock_alert_exceptions import (
+    AlreadyOnOrderError,
     AlreadyOutOfStockError,
     StockAlertNotFoundError,
     StockItemNotFoundError,
@@ -45,6 +46,21 @@ def get_open_alerts(
 ):
     """List all unresolved out-of-stock alerts."""
     return StockAlertRepository(db).list_open()
+
+
+@router.post("/{alert_id}/order", response_model=StockAlertResponse)
+def order_item(
+    alert_id: int,
+    db: Session = Depends(get_db),
+    manager=Depends(require_role(EmployeeRole.MANAGER)),
+):
+    """Record that the item has been put on order."""
+    try:
+        return StockAlertRepository(db).mark_ordered(alert_id, manager.id)
+    except StockAlertNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except AlreadyOnOrderError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.post("/{alert_id}/resolve", response_model=StockAlertResponse)

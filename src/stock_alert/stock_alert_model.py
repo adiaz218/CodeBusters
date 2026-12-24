@@ -24,4 +24,6 @@ class StockAlertResponse(BaseModel):
     item_name: str
     reported_by_name: str
     reported_at: datetime
+    ordered_at: datetime | None = None
+    ordered_by_name: str | None = None
     resolved_at: datetime | None = None

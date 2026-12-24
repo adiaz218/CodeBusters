@@ -192,7 +192,7 @@ function toast(t){var el=$('toast');el.textContent=t;el.classList.remove('hide')
 function drawNav(route){
  $('nav').innerHTML='<div class="logo">Codebuster&#39;s Cafe</div><a href="#dashboard"'+(route=='dashboard'?' aria-current="page"':'')+'>Dashboard</a>'+
  ORDER.filter(tabOk).map(function(k){return '<a href="#'+k+'"'+(route==k?' aria-current="page"':'')+'>'+E[k].label+'</a>'}).join('')+
- '<div class="sp"></div><div class="me">'+esc(me.name)+'<br><span style="opacity:.7">'+me.role+'</span><br><button id="th">Theme</button><button id="out">Sign out</button></div>';
+ '<div class="sp"></div><div class="me">'+esc(me.name)+'<br><span style="opacity:.7;text-transform:capitalize">'+me.role+'</span><br><button id="th">Theme</button><button id="out">Sign out</button></div>';
  $('th').onclick=function(){var r=document.documentElement;var dark=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme: dark)').matches;r.dataset.theme=dark?'light':'dark'};
  $('out').onclick=function(){me=null;sessionStorage.removeItem('token');closeDrawer();$('app').classList.add('hide');$('login').classList.remove('hide')};
 }
@@ -306,7 +306,7 @@ function openDrawer(k,id){
  var recipe='';
  if(k=='drinks'&&rec)recipe='<div class="recipe"><h3>Recipe</h3>'+(rec.ingredients.length?rec.ingredients.map(function(i){return '<div class="row"><span>'+esc(i.name)+'</span><span>'+i.quantity_used+' '+esc(i.unit_of_measure_used)+'</span></div>'}).join(''):'<p class="hint">No ingredients in this recipe.</p>')+
   '<div class="row"><span>Production cost</span><b>'+money(rec.production_cost)+'</b></div><div class="row"><span>Sale price at '+rec.markup_percentage+'% markup</span><b>'+money(price(rec))+'</b></div></div>';
- dr.innerHTML='<h2>'+(rec?esc(rec.name||rec.promo_code||(rec.first_name+' '+(rec.last_name||''))):'New '+e.one)+'</h2><p class="hint">'+(ro?'View only.':(rec?'<code>PUT '+e.api+'/'+rec.id+'</code>':'<code>POST '+e.api+'</code>'))+'</p>'+recipe+
+ dr.innerHTML='<h2>'+(rec?esc(rec.name||rec.promo_code||(rec.first_name+' '+(rec.last_name||''))):'New '+e.one)+'</h2><p class="hint">'+(ro?'View only.':'')+'</p>'+recipe+
   '<form id="df">'+f+'<div class="acts">'+(ro?'<button class="btn ghost" type="button" id="cx">Close</button>':'<button class="btn" type="submit">Save changes</button><button class="btn ghost" type="button" id="cx">Cancel</button>')+
   (rec&&!ro&&e.update&&(k!='drinks'||rec.active)?'<button class="btn danger" type="button" id="tg">'+(rec.active?'Deactivate':'Reactivate')+'</button>':'')+'</div></form>';
  dr.classList.add('open');$('veil').classList.remove('hide');
@@ -364,7 +364,7 @@ $('lf').onsubmit=function(ev){
 window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();route()});
 </script>
 <script>
-// Out-of-stock alerts. Paste after the page's main <script>, just before </body>.
+// Out-of-stock alerts and activity log. Paste after the page's main <script>, just before </body>.
 (function(){
  var TYPES={'baked-goods':'baked_good',ingredients:'ingredient'};
  var alerts=[],session=null;
@@ -378,6 +378,19 @@ window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();rou
   }catch(error){return ''}
  }
  function isManager(){return me&&me.role=='manager'}
+ function canSeeLog(){return me&&(me.role=='manager'||me.role=='admin')}
+ function showLog(){
+  var head='<div class="top"><div><h2>Activity</h2><p>Latest 200 changes: who made them and when.</p></div></div>';
+  $('view').innerHTML=head+'<div class="box empty">Loading...</div>';
+  apiRequest('/activity-log/').then(function(entries){
+   if(location.hash!='#activity'||!canSeeLog())return;
+   $('view').innerHTML=head+(entries.length?'<div class="tw"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Item</th><th>Details</th></tr></thead><tbody>'+
+    entries.map(function(x){
+     var day=new Date(/(Z|[+-]\d\d:\d\d)$/.test(x.at)?x.at:x.at+'Z').toLocaleString([], {weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+     return '<tr style="cursor:default"><td>'+day+'</td><td>'+esc(x.employee_name)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.item_name)+' <span class="hint">'+esc(x.item_type)+'</span></td><td style="white-space:normal;min-width:220px">'+esc(x.details)+'</td></tr>';
+    }).join('')+'</tbody></table></div>':'<div class="box empty">Nothing has been logged yet.</div>');
+  }).catch(function(error){toast(error.message)});
+ }
  function show(open){
   $('notif').classList.toggle('hide',!open);
   if($('bell'))$('bell').setAttribute('aria-expanded',open);
@@ -389,12 +402,18 @@ window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();rou
   if($('bell'))$('bell').innerHTML='Alerts'+(alerts.length?'<span class="nb">'+alerts.length+'</span>':'');
   $('notif').innerHTML='<h3>Out of stock</h3>'+(alerts.length?alerts.map(function(a){
    return '<div class="nrow"><b>'+esc(a.item_name)+'</b><br><span class="hint">'+(a.item_type=='ingredient'?'Ingredient':'Baked good')+
-    ', reported by '+esc(a.reported_by_name)+', '+when(a.reported_at)+'</span><br><button class="btn" data-alert="'+a.id+'">Mark restocked</button></div>';
+    ', reported by '+esc(a.reported_by_name)+', '+when(a.reported_at)+(a.ordered_at?'<br>On order: '+esc(a.ordered_by_name)+', '+when(a.ordered_at):'')+'</span><br>'+
+    (a.ordered_at?'':'<button class="btn ghost" data-alert="'+a.id+'" data-do="order">Mark on order</button> ')+
+    '<button class="btn" data-alert="'+a.id+'" data-do="resolve">Mark restocked</button></div>';
   }).join(''):'<p class="hint">No open alerts.</p>');
   $('notif').querySelectorAll('[data-alert]').forEach(function(button){
    button.onclick=function(){
-    apiRequest('/stock-alerts/'+button.dataset.alert+'/resolve',{method:'POST'})
-     .then(function(){toast('Marked restocked');return refresh()})
+    apiRequest('/stock-alerts/'+button.dataset.alert+'/'+button.dataset.do,{method:'POST'})
+     .then(function(){
+      toast(button.dataset.do=='order'?'Marked on order':'Marked restocked');
+      if(location.hash=='#activity')showLog();
+      return refresh();
+     })
      .catch(function(error){toast(error.message)});
    };
   });
@@ -411,6 +430,11 @@ window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();rou
   baseNav(k);
   var signOut=$('out'),baseSignOut=signOut.onclick;
   signOut.onclick=function(){baseSignOut();session=null;alerts=[];show(false)};
+  if(canSeeLog()){
+   var links=$('nav').querySelectorAll('a'),here=location.hash=='#activity';
+   if(here)links.forEach(function(a){a.removeAttribute('aria-current')});
+   links[links.length-1].insertAdjacentHTML('afterend','<a href="#activity"'+(here?' aria-current="page"':'')+'>Activity</a>');
+  }
   if(!isManager())return;
   $('nav').querySelector('.logo').insertAdjacentHTML('beforeend','<button class="bell" id="bell" type="button" aria-expanded="'+!$('notif').classList.contains('hide')+'"></button>');
   $('bell').onclick=function(){show($('notif').classList.contains('hide'))};
@@ -420,6 +444,7 @@ window.addEventListener('hashchange',function(){q='';flt='all';closeDrawer();rou
  route=function(){
   if(me&&!me.role)me.role=tokenRole();
   baseRoute();
+  if(canSeeLog()&&location.hash=='#activity')showLog();
   if(!isManager())return;
   var token=sessionStorage.getItem('token'),justSignedIn=token!==session;
   session=token;
